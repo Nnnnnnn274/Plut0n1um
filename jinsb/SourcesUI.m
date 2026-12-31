@@ -455,9 +455,10 @@ static UIView *stat_pill(NSString *symbol, UILabel **outLabel) {
     detail.textColor = [UIColor colorWithWhite:1 alpha:0.84];
     detail.numberOfLines = 0;
 
-    _heroSourcesLabel = [UILabel new]; _heroPackagesLabel = [UILabel new];
-    UIView *sourcesPill = stat_pill(@"square.stack.3d.up.fill", &_heroSourcesLabel);
-    UIView *packagesPill = stat_pill(@"shippingbox.fill", &_heroPackagesLabel);
+    UILabel *sourcesLabel = nil, *packagesLabel = nil;
+    UIView *sourcesPill = stat_pill(@"square.stack.3d.up.fill", &sourcesLabel);
+    UIView *packagesPill = stat_pill(@"shippingbox.fill", &packagesLabel);
+    _heroSourcesLabel = sourcesLabel; _heroPackagesLabel = packagesLabel;
     sourcesPill.translatesAutoresizingMaskIntoConstraints = NO;
     packagesPill.translatesAutoresizingMaskIntoConstraints = NO;
     UIStackView *pills = [[UIStackView alloc] initWithArrangedSubviews:@[sourcesPill, packagesPill]];
