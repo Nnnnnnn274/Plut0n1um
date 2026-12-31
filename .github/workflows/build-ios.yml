@@ -31,15 +31,17 @@ jobs:
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             ARCHS=arm64e ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
 
-      - name: Zip the app bundle
+      - name: Package unsigned IPA
         run: |
           app=build/Build/Products/Debug-iphoneos/Plut0n1um.app
           test -x "$app/Plut0n1um"
-          ditto -c -k --keepParent "$app" Plut0n1um-unsigned-arm64e.zip
+          mkdir -p build/ipa/Payload
+          ditto "$app" build/ipa/Payload/Plut0n1um.app
+          ditto -c -k --keepParent build/ipa/Payload Plut0n1um-unsigned-arm64e.ipa
 
-      - name: Upload the app bundle
+      - name: Upload the unsigned IPA
         uses: actions/upload-artifact@v7
         with:
-          path: Plut0n1um-unsigned-arm64e.zip
+          path: Plut0n1um-unsigned-arm64e.ipa
           archive: false
           if-no-files-found: error

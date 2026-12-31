@@ -57,7 +57,7 @@ A source of your own: `source_template/`.
     tools/make_fat.sh build/Build/Products/Debug-iphoneos/Plut0n1um.app out     # one app for every device
 
 The default bundle ID is `io.github.nnnnnnn274.plut0n1um`. Set `BID` to use a different ID for a local build.
-The **Build Plut0n1um** GitHub Actions workflow uploads `Plut0n1um-unsigned-arm64e.zip`.
+The **Build Plut0n1um** GitHub Actions workflow uploads `Plut0n1um-unsigned-arm64e.ipa` after a successful build.
 
 ## Licence
 
