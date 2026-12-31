@@ -54,13 +54,18 @@ static NSDictionary<NSString *, NSString *> *cyl_scripts(void)
 
 NSArray<NSString *> *cyl_all_effects(void)
 {
-    NSMutableArray<NSString *> *names = [NSMutableArray array];
-    for (int i = 0; i < CYL_COUNT; i++) [names addObject:@(kCylEffects[i].name)];
-    NSMutableArray<NSString *> *scripted = [NSMutableArray array];
-    for (NSString *name in cyl_scripts())
-        if (name.pathComponents.count == 2) [scripted addObject:name];   // not the shared includes
-    [names addObjectsFromArray:[scripted sortedArrayUsingSelector:@selector(localizedStandardCompare:)]];
-    return names;
+    static NSArray<NSString *> *effects;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSMutableArray<NSString *> *names = [NSMutableArray array];
+        for (int i = 0; i < CYL_COUNT; i++) [names addObject:@(kCylEffects[i].name)];
+        NSMutableArray<NSString *> *scripted = [NSMutableArray array];
+        for (NSString *name in cyl_scripts())
+            if (name.pathComponents.count == 2) [scripted addObject:name];   // not the shared includes
+        [names addObjectsFromArray:[scripted sortedArrayUsingSelector:@selector(localizedStandardCompare:)]];
+        effects = [names copy];
+    });
+    return effects;
 }
 
 NSString *cyl_effect_title(NSString *effect) { return effect.lastPathComponent; }

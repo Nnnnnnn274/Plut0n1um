@@ -19,6 +19,7 @@
 #import "../Prefs.h"
 
 void cylinder_use_folder_view(uint64_t folderView);     // cylinder.m
+void jinsb_timer_handler(dispatch_source_t source, dispatch_block_t block);     // TweakRT.m
 
 @interface NSObject (CylinderDriverPrivate)
 - (NSArray *)iconListViews;
@@ -36,10 +37,10 @@ static NSString *chosen(void) {
 }
 
 // What the recorded animations depend on: the pages and where their icons are.
-static NSString *signature(UIView *root) {
+static NSString *signature(NSArray<UIView *> *lists) {
     NSMutableString *s = [NSMutableString string];
     @try {
-        NSArray *lists = [root iconListViews]; [s appendFormat:@"%lu:", (unsigned long)lists.count];
+        [s appendFormat:@"%lu:", (unsigned long)lists.count];
         for (UIView *list in lists) {
             NSArray *subs = list.subviews; UIView *a = subs.firstObject, *b = subs.lastObject; CGPoint p = a ? a.center : CGPointZero, q = b ? b.center : CGPointZero;
             [s appendFormat:@"%lu(%.0f,%.0f;%.0f,%.0f)", (unsigned long)subs.count, p.x, p.y, q.x, q.y];
@@ -49,15 +50,15 @@ static NSString *signature(UIView *root) {
 }
 
 // 1 = one page per screen (what the recording assumes)
-static BOOL one_page_per_screen(UIView *root) {
+static BOOL one_page_per_screen(UIScrollView *scroll, UIView *first) {
     @try {
-        CGFloat width = [root scrollView].bounds.size.width; UIView *first = [root iconListViews].firstObject;
+        CGFloat width = scroll.bounds.size.width;
         return width > 100 && first && first.bounds.size.width > 0.9 * width;
     } @catch (id e) { return NO; }
 }
 
-static NSMapTable *gApplied;            // root folder view -> "effect|signature" it has now
-static void apply(BOOL force) {
+static NSMapTable<UIView *, NSString *> *gApplied;      // "effect|signature", or "Off" after removal
+static void apply(void) {
     static NSArray *roots; static CFAbsoluteTime searched;
     BOOL search = !roots.count || CFAbsoluteTimeGetCurrent() - searched > 300.0;
     if (!search) { @try { for (UIView *v in roots) if (!v.window) { search = YES; break; } } @catch (id e) { search = YES; } }
@@ -66,27 +67,34 @@ static void apply(BOOL force) {
     NSString *effect = chosen();
     for (UIView *root in roots) {
         @try {
+            NSString *has = [gApplied objectForKey:root];
+            if (!effect && [has isEqualToString:CYL_OFF]) continue;
             if (!root.window) continue;
             UIScrollView *scroll = [root scrollView];
             if (scroll.isDragging || scroll.isDecelerating) continue;                 // not in the middle of a page turn
-            NSString *sig = signature(root); if (!sig) continue;
-            NSString *want = [NSString stringWithFormat:@"%@|%@", effect ?: CYL_OFF, sig], *has = [gApplied objectForKey:root];
-            if (!force && [want isEqualToString:has]) continue;
-            if (!has && !effect) { [gApplied setObject:want forKey:root]; }          // nothing was put there by this run; an earlier run's is removed below
+            NSArray<UIView *> *lists = effect ? [root iconListViews] : nil;
+            NSString *sig = effect ? signature(lists) : nil;
+            if (effect && (!sig || [[NSString stringWithFormat:@"%@|%@", effect, sig] isEqualToString:has])) continue;
             uint64_t remote = rl_as_proxy(root).remote; if (!remote) continue;
             cylinder_use_folder_view(remote);
-            BOOL ok, fits = one_page_per_screen(root);
-            rl_log(@"[Cylinder] %.0f pt wide home screen, layout %@", root.bounds.size.width, sig);
-            if (effect && !fits) {
+            BOOL fits = !effect || one_page_per_screen(scroll, lists.firstObject);
+            if (effect) rl_log(@"[Cylinder] %.0f pt wide home screen, layout %@", root.bounds.size.width, sig);
+            BOOL ok;
+            if (!fits) {
                 rl_log(@"[Cylinder] a display with several pages side by side: left alone");
-                cylinder_stop_in_session(); ok = NO;
+                ok = cylinder_stop_in_session();
             } else ok = effect ? cylinder_apply_in_session(effect) : cylinder_stop_in_session();
             cyl_remote_done();
             cylinder_use_folder_view(0);
+            if (!effect) {
+                if (ok) [gApplied setObject:CYL_OFF forKey:root];
+                else [gApplied removeObjectForKey:root];
+                continue;
+            }
             // the signature is read again: installing lays every page out, which can itself change it
-            NSString *after = signature(root) ?: sig;
-            [gApplied setObject:[NSString stringWithFormat:@"%@|%@", (ok || !fits) && effect ? effect : CYL_OFF, after] forKey:root];     // (a display that is left alone is not looked at again until something changes)
-            if (effect && fits) rl_log(@"[Cylinder] %@ on a %.0f pt wide home screen: %@", cyl_effect_title(effect), root.bounds.size.width, ok ? @"installed" : @"not installed");
+            NSString *after = signature([root iconListViews]) ?: sig;
+            [gApplied setObject:[NSString stringWithFormat:@"%@|%@", ok || !fits ? effect : CYL_OFF, after] forKey:root];
+            if (fits) rl_log(@"[Cylinder] %@ on a %.0f pt wide home screen: %@", cyl_effect_title(effect), root.bounds.size.width, ok ? @"installed" : @"not installed");
         } @catch (id e) { cylinder_use_folder_view(0); cyl_remote_done(); rl_log(@"[Cylinder] %@", e); }
     }
 }
@@ -95,7 +103,7 @@ void jinsb_cylinder_start(void) {
     static dispatch_source_t timer; if (timer) return;
     timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, rl_tweak_queue());
     dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), 6 * NSEC_PER_SEC, NSEC_PER_SEC);
-    dispatch_source_set_event_handler(timer, ^{ if (g_rl_ready) apply(NO); });
+    jinsb_timer_handler(timer, ^{ if (g_rl_ready) apply(); });
     dispatch_resume(timer);
-    rl_pref_changed(CYL_TWEAK, ^{ apply(NO); });
+    rl_pref_changed(CYL_TWEAK, ^{ apply(); });
 }

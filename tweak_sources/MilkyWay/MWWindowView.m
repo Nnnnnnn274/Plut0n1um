@@ -6,6 +6,10 @@
 
 #define SCALE_MODE_PLIST @"/var/mobile/Library/Preferences/com.milkyway.reborn.scalemode.plist"
 
+#ifdef RL_TWEAK_H
+extern NSDictionary *jinsb_mw_scale_preferences(NSString *path);
+#endif
+
 @implementation MWWindowView
 
 #pragma mark - Initialization (matches original AXWindowView init exactly)
@@ -273,7 +277,11 @@
 - (void)layoutSubviews {
     [super layoutSubviews];
 
+#ifdef RL_TWEAK_H
+    NSDictionary *scalePrefs = jinsb_mw_scale_preferences(SCALE_MODE_PLIST);
+#else
     NSDictionary *scalePrefs = [NSDictionary dictionaryWithContentsOfFile:SCALE_MODE_PLIST];
+#endif
     NSUInteger orientation = [self contentViewOrientation];
     // The hosted scene is drawn at the size in its own settings. On an iPhone that is the portrait screen, as this
     // code always assumed; on an iPad (and on the unfolded Duo) it already follows the display's orientation and
@@ -283,7 +291,7 @@
     CGFloat longSide = sceneFrame.size.height;
 
     BOOL scaleMode = NO;
-    Class sbAppCtrl = NSClassFromString(@"SBApplicationController");
+    Class sbAppCtrl = scalePrefs ? NSClassFromString(@"SBApplicationController") : Nil;
     if (sbAppCtrl && self.bundleIdentifier) {
         SBApplication *app = [[sbAppCtrl sharedInstance] applicationWithBundleIdentifier:self.bundleIdentifier];
         if ([app respondsToSelector:@selector(isMedusaCapable)] && [app isMedusaCapable]) {

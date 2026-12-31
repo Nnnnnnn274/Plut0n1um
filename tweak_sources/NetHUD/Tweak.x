@@ -123,6 +123,7 @@ static void nhReadCounters(unsigned long long *rx, unsigned long long *tx) {
 
 // at most six characters, the unit in full
 static NSString *nhFormat(unsigned long long bytesPerSecond) {
+    if (bytesPerSecond == 0) return @"0 B";
     double v = (double)bytesPerSecond;
     if (v < 1000.0) return [NSString stringWithFormat:@"%.0f B", v];
     const char *unit = "KMGT";
@@ -398,6 +399,7 @@ static UIWindow *nhWindow;
 static UILabel *nhLine;
 static UIColor *nhAdaptive;                      // the last colour the system computed
 static NSString *nhLineText;
+static NSString *const nhIdleLine = @"↑ 0 B/s  ↓ 0 B/s";
 static CGFloat nhLineWidth = -1, nhHostWidth = -1;
 
 // as in nethudtweak
@@ -479,7 +481,7 @@ static void nhClassicTick(void) {
     nhReadCounters(&rx, &tx);
     unsigned long long down = rx > nhRx ? rx - nhRx : 0, up = tx > nhTx ? tx - nhTx : 0;
     nhRx = rx; nhTx = tx;
-    NSString *text = [NSString stringWithFormat:@"↑ %@  ↓ %@", nhClassicFormat(up), nhClassicFormat(down)];
+    NSString *text = up || down ? [NSString stringWithFormat:@"↑ %@  ↓ %@", nhClassicFormat(up), nhClassicFormat(down)] : nhIdleLine;
     @try {
         BOOL changed = ![text isEqualToString:nhLineText];
         if (changed) { nhLineText = text; nhLine.text = text; }
@@ -519,7 +521,7 @@ static void nhClassicSetup(void) {
     nhLine.textAlignment = NSTextAlignmentCenter;
     nhLine.textColor = nhAdaptive ?: [UIColor whiteColor];
     nhLine.numberOfLines = 1;
-    nhLineText = @"↑ 0 B/s  ↓ 0 B/s";
+    nhLineText = nhIdleLine;
     nhLine.text = nhLineText;
     nhLine.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
     [controller.view addSubview:nhLine];

@@ -3353,8 +3353,9 @@ Lfunc_begin10:
 	.cfi_offset w24, -64
 	.cfi_offset b8, -72
 	.cfi_offset b9, -80
-	mov	x21, x2
 	mov	x20, x0
+	mov	x19, xzr
+	tbnz	w2, #0, LBB16_16             ; editing clears the existing shadow
 Lloh364:
 	adrp	x8, _OBJC_CLASSLIST_REFERENCES_$_@PAGE
 Lloh365:
@@ -3382,6 +3383,8 @@ Ltmp256:
 	mov	x22, x0
 	mov	x0, x19
 	bl	_objc_release
+	mov	x19, xzr
+	tbz	w22, #0, LBB16_16            ; skip icon classification when shadows are off
 Lloh372:
 	adrp	x8, _OBJC_SELECTOR_REFERENCES_.139@PAGE
 Lloh373:
@@ -3447,11 +3450,6 @@ Ltmp269:
 	bl	_objc_opt_isKindOfClass
 Ltmp270:
 LBB16_11:
-	eor	w8, w21, #0x1
-	and	w8, w22, w8
-	cmp	w8, #1
-	b.ne	LBB16_16
-; %bb.12:
 	tbz	w0, #0, LBB16_16
 ; %bb.13:
 Lloh380:

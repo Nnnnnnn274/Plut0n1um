@@ -124,23 +124,24 @@ typedef struct {
 // One layer's animation, for the page number it is on.
 static CAAnimation *cyl_animation(CylTrack *track, long page, double w)
 {
-    NSMutableArray<CAKeyframeAnimation *> *parts = [NSMutableArray array];
-    if (track.move) [parts addObject:track.move];
-    if (track.fade) [parts addObject:track.fade];
-    if (!parts.count) return nil;
-    for (CAKeyframeAnimation *part in parts) part.duration = 2 * w;
+    CAKeyframeAnimation *move = track.move, *fade = track.fade;
+    if (!move && !fade) return nil;
+    CFTimeInterval duration = 2 * w;
+    move.duration = duration;
+    fade.duration = duration;
     CAAnimation *animation;
-    if (parts.count == 1) {
+    if (!move || !fade) {
         // Copied for its own beginTime, but with the same keyframes, so the
         // archive holds them once.
-        CAKeyframeAnimation *copy = [parts[0] copy];
-        copy.values = parts[0].values;
-        copy.keyTimes = parts[0].keyTimes;
+        CAKeyframeAnimation *source = move ?: fade;
+        CAKeyframeAnimation *copy = [source copy];
+        copy.values = source.values;
+        copy.keyTimes = source.keyTimes;
         animation = copy;
     } else {
         CAAnimationGroup *group = [CAAnimationGroup animation];
-        group.animations = parts;
-        group.duration = 2 * w;
+        group.animations = @[move, fade];
+        group.duration = duration;
         animation = group;
     }
     // Never exactly 0: Core Animation takes that for "now".
@@ -211,12 +212,19 @@ static NSDictionary<NSNumber *, CAAnimation *> *cyl_bake(NSArray<NSString *> *ef
     if (failed) { *problem = failed; return nil; }
 
     for (long page = layout.firstPage; page <= layout.lastPage + CYL_SPARE_PAGES; page++) {
-        for (NSUInteger i = 0; i < full.count; i++)
-            table[@(cyl_key_of(full[i], page))] = cyl_animation(whole.icons[i], page, w);
         NSArray<NSValue *> *icons = pages[@(page)];
         CylRecording *own = icons ? recordings[icons] : nil;
-        for (NSUInteger i = 0; i < own.icons.count; i++)
-            table[@(cyl_key_of(icons[i], page))] = cyl_animation(own.icons[i], page, w);
+        NSMutableSet<NSNumber *> *occupied = own.icons.count ? [NSMutableSet setWithCapacity:own.icons.count] : nil;
+        for (NSUInteger i = 0; i < own.icons.count; i++) {
+            NSNumber *key = @(cyl_key_of(icons[i], page));
+            [occupied addObject:key];
+            table[key] = cyl_animation(own.icons[i], page, w);
+        }
+        // An occupied slot uses its own track, including when that track has no animation.
+        for (NSUInteger i = 0; i < full.count; i++) {
+            NSNumber *key = @(cyl_key_of(full[i], page));
+            if (![occupied containsObject:key]) table[key] = cyl_animation(whole.icons[i], page, w);
+        }
     }
     return table;
 }

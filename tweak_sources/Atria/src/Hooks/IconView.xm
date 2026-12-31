@@ -116,25 +116,25 @@ static BOOL ariScaleHooked = NO, ariShadowHooked = NO, ariBadgeHooked = NO, ariD
 
 %new
 - (void)_atriaSetupDropShadow:(BOOL)isEditing {
-	BOOL enabled = [[ARITweakManager sharedInstance] boolValueForKey:@"dropShadow"];
-	SBIcon *icon = [self icon];
-	// iOS 17+: -application only exists on SBApplicationIcon (folders/widgets would throw)
-	BOOL isApp = [icon respondsToSelector:@selector(application)] && [icon application];
-	BOOL widgetOrAppIcon = isApp || [icon isKindOfClass:objc_getClass("SBWidgetIcon")] || [icon isKindOfClass:objc_getClass("SBBookmarkIcon")];
-	// Don't apply shadows in floating dock, because dynamic scaling of the app icons gets weird
-	// Use containsString instead of the macro because we need to check for the suggestions location too
-	if(enabled && !isEditing && widgetOrAppIcon && ![self.location containsString:@"Floating"]) {
-		if(self.layer.shadowRadius > 0.0F) return;
-		self.layer.masksToBounds = NO;
-		self.layer.shadowOpacity = 0.4F;
-		self.layer.shadowRadius = 5.0F;
-		self.layer.shadowColor = [UIColor blackColor].CGColor;
-		self.layer.drawsAsynchronously = YES;
-		[self _atriaGenerateDropShadow:self.bounds];
-	} else {
-		self.layer.shadowOpacity = 0.0F;
-		self.layer.shadowRadius = 0.0F;
+	if(!isEditing && [[ARITweakManager sharedInstance] boolValueForKey:@"dropShadow"]) {
+		SBIcon *icon = [self icon];
+		// iOS 17+: -application only exists on SBApplicationIcon (folders/widgets would throw)
+		BOOL isApp = [icon respondsToSelector:@selector(application)] && [icon application];
+		BOOL widgetOrAppIcon = isApp || [icon isKindOfClass:objc_getClass("SBWidgetIcon")] || [icon isKindOfClass:objc_getClass("SBBookmarkIcon")];
+		// Exclude the whole floating dock, including the suggestions location, during its dynamic scaling.
+		if(widgetOrAppIcon && ![self.location containsString:@"Floating"]) {
+			if(self.layer.shadowRadius > 0.0F) return;
+			self.layer.masksToBounds = NO;
+			self.layer.shadowOpacity = 0.4F;
+			self.layer.shadowRadius = 5.0F;
+			self.layer.shadowColor = [UIColor blackColor].CGColor;
+			self.layer.drawsAsynchronously = YES;
+			[self _atriaGenerateDropShadow:self.bounds];
+			return;
+		}
 	}
+	self.layer.shadowOpacity = 0.0F;
+	self.layer.shadowRadius = 0.0F;
 }
 
 %new

@@ -2933,19 +2933,11 @@ Lloh287:
 	ldr	x1, [x8, _OBJC_SELECTOR_REFERENCES_.201@PAGEOFF]
 	add	x0, sp, #312
 	bl	_objc_msgSendSuper2
-Lloh288:
-	adrp	x8, _OBJC_CLASSLIST_REFERENCES_$_.202@PAGE
-Lloh289:
-	ldr	x0, [x8, _OBJC_CLASSLIST_REFERENCES_$_.202@PAGEOFF]
-Lloh290:
-	adrp	x8, _OBJC_SELECTOR_REFERENCES_.207@PAGE
-Lloh291:
-	ldr	x1, [x8, _OBJC_SELECTOR_REFERENCES_.207@PAGEOFF]
 Lloh292:
-	adrp	x2, l__unnamed_cfstring_.205@PAGE
+	adrp	x0, l__unnamed_cfstring_.205@PAGE
 Lloh293:
-	add	x2, x2, l__unnamed_cfstring_.205@PAGEOFF
-	bl	_objc_msgSend
+	add	x0, x0, l__unnamed_cfstring_.205@PAGEOFF
+	bl	_jinsb_mw_scale_preferences
 	mov	x29, x29
 	bl	_objc_retainAutoreleasedReturnValue
 	mov	x19, x0
@@ -2965,6 +2957,7 @@ Lloh297:
 	bl	_objc_msgSend
 	mov.16b	v8, v2
 	mov.16b	v9, v3
+	cbz	x19, LBB7_5                  ; no scale preferences means no capability lookup
 Lloh298:
 	adrp	x0, l__unnamed_cfstring_.210@PAGE
 Lloh299:
@@ -3487,9 +3480,6 @@ LBB7_38:
 	.loh AdrpLdr	Lloh296, Lloh297
 	.loh AdrpLdr	Lloh294, Lloh295
 	.loh AdrpAdd	Lloh292, Lloh293
-	.loh AdrpLdr	Lloh290, Lloh291
-	.loh AdrpAdrp	Lloh288, Lloh290
-	.loh AdrpLdr	Lloh288, Lloh289
 	.loh AdrpLdr	Lloh286, Lloh287
 	.loh AdrpLdr	Lloh284, Lloh285
 	.loh AdrpLdrGotLdr	Lloh281, Lloh282, Lloh283

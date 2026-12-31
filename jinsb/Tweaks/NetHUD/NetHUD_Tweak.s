@@ -1959,6 +1959,12 @@ LBB52_19:
 	csel	x0, xzr, x12, lo
 	str	x8, [x9, _nhRx@PAGEOFF]
 	str	x10, [x11, _nhTx@PAGEOFF]
+	orr	x8, x0, x19
+	cbnz	x8, LnhClassicFormatRates
+	adrp	x19, l__unnamed_cfstring_.222@PAGE
+	add	x19, x19, l__unnamed_cfstring_.222@PAGEOFF
+	b	LnhClassicCompareLabel
+LnhClassicFormatRates:
 Lloh168:
 	adrp	x8, _OBJC_CLASSLIST_REFERENCES_$_.254@PAGE
 Lloh169:
@@ -1990,6 +1996,7 @@ Lloh173:
 	bl	_objc_release
 	mov	x0, x21
 	bl	_objc_release
+LnhClassicCompareLabel:
 Lloh174:
 	adrp	x8, _nhLineText@PAGE
 Lloh175:
@@ -9030,6 +9037,11 @@ lCPI75_1:
 _nhFormat:                              ; @nhFormat
 	.cfi_startproc
 ; %bb.0:
+	cbnz	x0, LnhFormatNonzero
+	adrp	x0, l__unnamed_cfstring_@PAGE
+	add	x0, x0, l__unnamed_cfstring_@PAGEOFF
+	ret
+LnhFormatNonzero:
 	pacibsp
 	sub	sp, sp, #32
 	stp	x29, x30, [sp, #16]             ; 16-byte Folded Spill

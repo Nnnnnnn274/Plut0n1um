@@ -1,15 +1,23 @@
 // ClearDock - the dock's platter carries the glass, and its image view is the shadow. SpringBoard has its own
 // methods to take the glass off a view and to put it back.
 function apply(on) {
-  for (const platter of views("SBFloatingDockPlatterView")) {
-    const clear = on && !!pref("background");
-    whenGone(platter, "sbh_applyDockGlass", 0);         // SpringBoard puts both back by itself if the app goes away
-    if (platter.sbh_hasGlass() === clear) clear ? platter.sbh_removeGlass() : platter.sbh_applyDockGlass();
+  const platters = views("SBFloatingDockPlatterView");
+  if (!platters.length) return;
+  const clear = on && !!pref("background");
+  const hidden = on && !!pref("shadow");
+  for (const platter of platters) {
+    if (platter.sbh_hasGlass() === clear) {
+      if (clear) {
+        whenGone(platter, "sbh_applyDockGlass", 0);
+        platter.sbh_removeGlass();
+      } else {
+        platter.sbh_applyDockGlass();
+      }
+    }
     for (const part of platter.subviews()) {
-      if (String(part.class()) !== "UIImageView") continue;
-      const hidden = on && !!pref("shadow");
-      whenGone(part, "setHidden:", 0);
-      if (part.isHidden() !== hidden) part.setHidden_(hidden);
+      if (String(part.class()) !== "UIImageView" || part.isHidden() === hidden) continue;
+      if (hidden) whenGone(part, "setHidden:", 0);
+      part.setHidden_(hidden);
     }
   }
 }
