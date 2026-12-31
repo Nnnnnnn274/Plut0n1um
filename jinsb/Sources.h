@@ -12,8 +12,10 @@
 
 extern NSString *const SourcesChanged;              // notification: sources, their packages or the installed set changed
 extern NSString *const kDefaultSourceURL;           // the source inside the app
+extern NSString *const kImportedPackageSource;      // provenance for a package picked from Files
 
-NSArray<NSDictionary *> *sources_all(void);         // { url, name, description, icon, iconData, packages, error, fetched }
+NSArray<NSDictionary *> *sources_all(void);         // { url, name, description, icon, iconData, packages, loading, error, fetched }
+BOOL sources_is_builtin(NSString *url);
 NSString *sources_add(NSString *url);               // nil = added (and being fetched), else why not
 void sources_remove(NSString *url);
 void sources_refresh(void (^done)(void));           // fetches every source again
@@ -23,6 +25,7 @@ NSDictionary *sources_installed_package(NSString *identifier);
 // the newest package with that id among the sources (nil = none); its source's url is in "source"
 NSDictionary *sources_available_package(NSString *identifier);
 void sources_install(NSDictionary *package, void (^done)(NSString *error));     // also an update
+NSDictionary *sources_read_package(NSURL *url, NSString **error);              // preview a standalone package JSON from Files
 void sources_uninstall(NSString *identifier);
 NSComparisonResult sources_compare_versions(NSString *a, NSString *b);
 void sources_icon(NSDictionary *item, void (^done)(UIImage *image));           // of a source or a package; on the main queue

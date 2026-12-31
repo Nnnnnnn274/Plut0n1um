@@ -1,0 +1,45 @@
+name: Build Plut0n1um
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Generate the bundled source
+        run: python3 tools/make_source.py source --inline jinsb/default_source.json
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild -version
+          xcodebuild -project jinsb.xcodeproj -scheme jinsb -configuration Debug \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            ARCHS=arm64e ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
+
+      - name: Zip the app bundle
+        run: |
+          app=build/Build/Products/Debug-iphoneos/Plut0n1um.app
+          test -x "$app/Plut0n1um"
+          ditto -c -k --keepParent "$app" Plut0n1um-unsigned-arm64e.zip
+
+      - name: Upload the app bundle
+        uses: actions/upload-artifact@v7
+        with:
+          path: Plut0n1um-unsigned-arm64e.zip
+          archive: false
+          if-no-files-found: error

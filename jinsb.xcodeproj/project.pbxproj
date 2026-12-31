@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		008B2D7230A22902003D012B /* jinsb.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "jinsb.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		008B2D7230A22902003D012B /* Plut0n1um.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Plut0n1um.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -53,7 +53,7 @@
 		008B2D7330A22902003D012B /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				008B2D7230A22902003D012B /* jinsb.app */,
+				008B2D7230A22902003D012B /* Plut0n1um.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -79,8 +79,8 @@
 			name = "jinsb";
 			packageProductDependencies = (
 			);
-			productName = "jinsb";
-			productReference = 008B2D7230A22902003D012B /* jinsb.app */;
+			productName = Plut0n1um;
+			productReference = 008B2D7230A22902003D012B /* Plut0n1um.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -184,8 +184,8 @@
 					"-Wl,-sectcreate,__HWX,__zero_s6,$(SRCROOT)/jinsb/terminus/resources/zero_s6_template.hwx",
 					"-Wl,-sectcreate,__HWX,__zero_s9,$(SRCROOT)/jinsb/terminus/resources/zero_s9_template.hwx",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.jinsb;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nnnnnnn274.plut0n1um;
+				PRODUCT_NAME = Plut0n1um;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -238,8 +238,8 @@
 					"-Wl,-sectcreate,__HWX,__zero_s6,$(SRCROOT)/jinsb/terminus/resources/zero_s6_template.hwx",
 					"-Wl,-sectcreate,__HWX,__zero_s9,$(SRCROOT)/jinsb/terminus/resources/zero_s9_template.hwx",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.jinsb;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nnnnnnn274.plut0n1um;
+				PRODUCT_NAME = Plut0n1um;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";

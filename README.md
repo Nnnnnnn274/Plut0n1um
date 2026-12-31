@@ -1,4 +1,4 @@
-# jinsb
+# Plut0n1um
 
 iOS 27.0 - 27.2.1, and the betas from 27.0 beta 3 to 27.2.
 
@@ -25,7 +25,7 @@ iOS 27.0 - 27.2.1, and the betas from 27.0 beta 3 to 27.2.
 | Cylinder | page effects on the home screen |
 | RealActionButton | one press and two presses of the Action button do what you choose; holding it stays as set in iOS |
 | ClipLog | history of copied text and images, opened with a swipe up on the keyboard |
-| Themes | icon themes in the SnowBoard / Anemone format, from the Files app: jinsb/Themes |
+| Themes | icon themes in the SnowBoard / Anemone format, from the Files app: Plut0n1um/Themes |
 
 ## Tweaks in the built-in source
 
@@ -34,6 +34,9 @@ iOS 27.0 - 27.2.1, and the betas from 27.0 beta 3 to 27.2.
 | ClearDock | removes the glass behind the floating dock (iPhone Duo, iPad) |
 | LabelFade | fades or hides the names under the icons |
 | NoPageDots | hides the page dots |
+
+The Sources tab also includes [Velvet 3 for jinsb](https://raw.githubusercontent.com/Nnnnnnn274/velvet3-jinsb/main/repo.json).
+To install a local package, choose **Sources → Import Package**, select a generated package `.json` file from Files, and review it before tapping **Install**.
 
 ## Tweaks for apps
 
@@ -50,8 +53,11 @@ A source of your own: `source_template/`.
 
 ## Build
 
-    TEAM=<team id> BID=<bundle id> ./build.sh
-    tools/make_fat.sh build/Build/Products/Debug-iphoneos/jinsb.app out     # one app for every device
+    TEAM=<team id> ./build.sh
+    tools/make_fat.sh build/Build/Products/Debug-iphoneos/Plut0n1um.app out     # one app for every device
+
+The default bundle ID is `io.github.nnnnnnn274.plut0n1um`. Set `BID` to use a different ID for a local build.
+The **Build Plut0n1um** GitHub Actions workflow uploads `Plut0n1um-unsigned-arm64e.zip`.
 
 ## Licence
 

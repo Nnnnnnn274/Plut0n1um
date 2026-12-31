@@ -76,11 +76,11 @@ static NSDictionary<NSString *, NSArray<NSDictionary *> *> *Schema(void) {
             SW(@"paste", @"Paste at once", YES),
             CH(@"open", @"Opens with a swipe up", @"On the keyboard", @"On the keyboard", @"At the right edge", @"At the left edge", @"Off"),
             SL(@"items", @"Entries kept", 100, 20, 300, 10),
-            NOTE(@"A long swipe up that starts on the keyboard opens the list over any app, or give the Action button \"ClipLog\". Tap an entry to copy it again; swipe it for favourites and delete. Everything copied is kept, passwords too, unless the app marks them. The list stays on this device, in jinsb's folder."),
+            NOTE(@"A long swipe up that starts on the keyboard opens the list over any app, or give the Action button \"ClipLog\". Tap an entry to copy it again; swipe it for favourites and delete. Everything copied is kept, passwords too, unless the app marks them. The list stays on this device, in Plut0n1um's folder."),
         ],
         @"Themes": @[
             row(@"theme", @"Theme", PrefChoice, @"None", @{ @"options": theme_options() }),
-            NOTE(@"Icon themes made for SnowBoard or Anemone. In the Files app put the theme's folder (the one with \"IconBundles\" in it) into On My iPhone > jinsb > Themes, then open this app again. Icons on the home screen, in the dock and in the App Library change; folder previews do not."),
+            NOTE(@"Icon themes made for SnowBoard or Anemone. In the Files app put the theme's folder (the one with \"IconBundles\" in it) into On My iPhone > Plut0n1um > Themes, then open this app again. Icons on the home screen, in the dock and in the App Library change; folder previews do not."),
         ],
         @"Cylinder": @[
             row(@"effect", @"Effect", PrefChoice, @"Cube", @{ @"options": jinsb_cylinder_options() }),

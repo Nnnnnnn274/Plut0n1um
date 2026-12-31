@@ -8,6 +8,8 @@
 
 NSString *const SourcesChanged = @"SourcesChanged";
 NSString *const kDefaultSourceURL = @"jinsb://default";
+NSString *const kImportedPackageSource = @"jinsb://imported";
+static NSString *const kVelvetSourceURL = @"https://raw.githubusercontent.com/Nnnnnnn274/velvet3-jinsb/main/repo.json";
 static const NSUInteger kMaxIndex = 8 * 1024 * 1024, kMaxPackage = 2 * 1024 * 1024;
 
 static NSString *folder(NSString *name) {
@@ -34,6 +36,10 @@ static NSURL *index_url(NSString *url) {
     NSURL *u = [NSURL URLWithString:url]; if (!u) return nil;
     return [u.pathExtension.lowercaseString isEqualToString:@"json"] ? u : [u URLByAppendingPathComponent:@"repo.json"];
 }
+BOOL sources_is_builtin(NSString *url) {
+    if (!url.length) return NO;
+    return [url isEqualToString:kDefaultSourceURL] || [index_url(url).absoluteString isEqualToString:kVelvetSourceURL];
+}
 static NSString *cache_path(NSString *url) { return [folder(@"index") stringByAppendingPathComponent:[sha256([url dataUsingEncoding:NSUTF8StringEncoding]) stringByAppendingString:@".json"]]; }
 // What a fetched repo.json gives a source record. NO = not a source.
 static BOOL apply_index(NSMutableDictionary *source, NSData *data) {
@@ -51,8 +57,11 @@ static BOOL apply_index(NSMutableDictionary *source, NSData *data) {
     return YES;
 }
 static void save_list(void) {
-    NSMutableArray *urls = [NSMutableArray array]; @synchronized (gLock) { for (NSDictionary *s in gSources) if (![s[@"url"] isEqualToString:kDefaultSourceURL]) [urls addObject:s[@"url"]]; }
-    [NSUserDefaults.standardUserDefaults setObject:urls forKey:@"sources"];
+    @synchronized (gLock) {
+        NSMutableArray *urls = [NSMutableArray array];
+        for (NSDictionary *s in gSources) if (!sources_is_builtin(s[@"url"])) [urls addObject:s[@"url"]];
+        [NSUserDefaults.standardUserDefaults setObject:urls forKey:@"sources"];
+    }
 }
 static void load(void) {
     static dispatch_once_t once; dispatch_once(&once, ^{
@@ -60,8 +69,21 @@ static void load(void) {
         NSMutableDictionary *own = [@{ @"url": kDefaultSourceURL, @"name": @"jinsb", @"packages": @[] } mutableCopy];
         apply_index(own, [NSData dataWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"default_source" ofType:@"json"] ?: @""]);
         [gSources addObject:own];
+
+        NSMutableDictionary *velvet = [@{ @"url": kVelvetSourceURL, @"name": @"Velvet 3 for jinsb", @"packages": @[] } mutableCopy];
+        BOOL cachedVelvet = apply_index(velvet, [NSData dataWithContentsOfFile:cache_path(kVelvetSourceURL)]);
+        if (!cachedVelvet) velvet[@"loading"] = @YES;
+        [gSources addObject:velvet];
+
         for (NSString *url in [NSUserDefaults.standardUserDefaults arrayForKey:@"sources"]) {
             if (![url isKindOfClass:NSString.class]) continue;
+            if (sources_is_builtin(url)) {
+                if (!cachedVelvet && ![url isEqualToString:kDefaultSourceURL]) {
+                    cachedVelvet = apply_index(velvet, [NSData dataWithContentsOfFile:cache_path(url)]);
+                    if (cachedVelvet) [velvet removeObjectForKey:@"loading"];
+                }
+                continue;
+            }
             NSMutableDictionary *s = [@{ @"url": url, @"name": url, @"packages": @[] } mutableCopy];
             apply_index(s, [NSData dataWithContentsOfFile:cache_path(url)]);        // what the last fetch gave
             [gSources addObject:s];
@@ -92,6 +114,7 @@ static void fetch(NSString *url, void (^done)(void)) {
     get(index_url(url), kMaxIndex, ^(NSData *data, NSString *error) {
         @synchronized (gLock) {
             for (NSMutableDictionary *s in gSources) { if (![s[@"url"] isEqualToString:url]) continue;
+                [s removeObjectForKey:@"loading"];
                 if (data && apply_index(s, data)) { [s removeObjectForKey:@"error"]; s[@"fetched"] = NSDate.date; [data writeToFile:cache_path(url) atomically:YES]; }
                 else s[@"error"] = !error || [error hasSuffix:@" 404"] ? T(@"not a jinsb source (Cydia and Sileo repos do not work here)") : error; }
         }
@@ -103,13 +126,14 @@ NSString *sources_add(NSString *url) {
     if (url.length && ![url containsString:@"://"]) url = [@"https://" stringByAppendingString:url];
     NSURL *u = [NSURL URLWithString:url];
     if (!u.host.length || !([u.scheme isEqualToString:@"https"] || [u.scheme isEqualToString:@"http"])) return T(@"That is not a web address.");
+    if (sources_is_builtin(url)) return T(@"That source is already in the list.");
     @synchronized (gLock) { for (NSDictionary *s in gSources) if ([s[@"url"] isEqualToString:url]) return T(@"That source is already in the list.");
-        [gSources addObject:[@{ @"url": url, @"name": u.host, @"packages": @[] } mutableCopy]]; }
+        [gSources addObject:[@{ @"url": url, @"name": u.host, @"packages": @[], @"loading": @YES } mutableCopy]]; }
     save_list(); changed(); fetch(url, nil);
     return nil;
 }
 void sources_remove(NSString *url) {
-    load(); if ([url isEqualToString:kDefaultSourceURL]) return;
+    load(); if (sources_is_builtin(url)) return;
     @synchronized (gLock) { for (NSMutableDictionary *s in [gSources copy]) if ([s[@"url"] isEqualToString:url]) [gSources removeObject:s]; }
     [NSFileManager.defaultManager removeItemAtPath:cache_path(url) error:nil]; save_list(); changed();
 }
@@ -156,6 +180,45 @@ NSDictionary *sources_available_package(NSString *identifier) {
     for (NSDictionary *s in sources_all()) for (NSDictionary *p in s[@"packages"])
         if ([p[@"id"] isEqualToString:identifier] && (!best || sources_compare_versions(p[@"version"], best[@"version"]) == NSOrderedDescending)) best = p;
     return best;
+}
+NSDictionary *sources_read_package(NSURL *url, NSString **error) {
+    if (error) *error = nil;
+    NSFileHandle *file = [NSFileHandle fileHandleForReadingFromURL:url error:NULL];
+    NSData *data = [file readDataUpToLength:kMaxPackage + 1 error:NULL];
+    [file closeAndReturnError:NULL];
+    if (!data) {
+        if (error) *error = T(@"The package file could not be read.");
+        return nil;
+    }
+    if (data.length > kMaxPackage) {
+        if (error) *error = T(@"The package file is larger than 2 MB.");
+        return nil;
+    }
+
+    id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
+    NSDictionary *package = [json isKindOfClass:NSDictionary.class] ? json : nil;
+    NSString *identifier = package[@"id"], *name = package[@"name"], *version = package[@"version"], *script = package[@"script"];
+    if (![identifier isKindOfClass:NSString.class] || !valid_id(identifier) ||
+        ![name isKindOfClass:NSString.class] || !name.length ||
+        ![version isKindOfClass:NSString.class] || !version.length ||
+        ![script isKindOfClass:NSString.class] || !script.length) {
+        if (error) *error = T(@"Choose a package JSON file with a valid ID, name, version and embedded script.");
+        return nil;
+    }
+    id app = package[@"app"], only = package[@"only"];
+    if ((app && (![app isKindOfClass:NSString.class] || !valid_id(app))) ||
+        (only && ![only isEqual:@"duo"] && ![only isEqual:@"bar"])) {
+        if (error) *error = T(@"The package has an invalid app or device target.");
+        return nil;
+    }
+
+    NSMutableDictionary *local = [@{ @"id": identifier, @"name": name, @"version": version,
+                                    @"script": script, @"source": kImportedPackageSource } mutableCopy];
+    for (NSString *key in @[@"author", @"description", @"section", @"iconData", @"app", @"only"]) {
+        if ([package[key] isKindOfClass:NSString.class] && [package[key] length]) local[key] = package[key];
+    }
+    if ([package[@"prefs"] isKindOfClass:NSArray.class]) local[@"prefs"] = package[@"prefs"];
+    return [local copy];
 }
 void sources_install(NSDictionary *package, void (^done)(NSString *error)) {
     NSString *identifier = text(package[@"id"]); void (^finish)(NSString *) = ^(NSString *error) { changed(); dispatch_async(dispatch_get_main_queue(), ^{ if (done) done(error); }); };

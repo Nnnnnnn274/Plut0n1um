@@ -4,6 +4,7 @@
 #include <sys/mount.h>
 #import "ViewController.h"
 #import "Prefs.h"
+#import "AppAppearance.h"
 
 #import "Kernel.h"
 extern int inject_bootstrap(void);  // Inject.m
@@ -64,15 +65,93 @@ NSString *clean_old_models(void) {        // nil: started
 @end
 
 @implementation MainViewController { UITextView *_tv; BOOL _busy; }
+- (void)buildInterface {
+    self.title = @"Plut0n1um";
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+
+    PlutGradientView *controls = [[PlutGradientView alloc] initWithFrame:CGRectZero];
+    controls.layer.cornerRadius = 24;
+    controls.layer.cornerCurve = kCACornerCurveContinuous;
+    controls.clipsToBounds = YES;
+
+    UILabel *label = [UILabel new];
+    label.text = @"SpringBoard";
+    label.textColor = UIColor.whiteColor;
+    label.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
+    label.adjustsFontForContentSizeCategory = YES;
+    label.accessibilityTraits |= UIAccessibilityTraitHeader;
+
+    UIButtonConfiguration *injectStyle = [UIButtonConfiguration filledButtonConfiguration];
+    injectStyle.baseBackgroundColor = UIColor.whiteColor;
+    injectStyle.baseForegroundColor = [UIColor colorWithRed:0.66 green:0.12 blue:0.13 alpha:1];
+    injectStyle.title = T(@"Inject");
+    injectStyle.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+    UIButton *inject = [UIButton buttonWithConfiguration:injectStyle primaryAction:nil];
+    [inject addTarget:self action:@selector(inject) forControlEvents:UIControlEventTouchUpInside];
+
+    UIButtonConfiguration *respringStyle = [UIButtonConfiguration tintedButtonConfiguration];
+    respringStyle.baseBackgroundColor = [UIColor colorWithWhite:1 alpha:0.22];
+    respringStyle.baseForegroundColor = UIColor.whiteColor;
+    respringStyle.title = T(@"Respring");
+    respringStyle.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+    UIButton *respring = [UIButton buttonWithConfiguration:respringStyle primaryAction:nil];
+    [respring addTarget:self action:@selector(respring) forControlEvents:UIControlEventTouchUpInside];
+
+    UIStackView *buttons = [[UIStackView alloc] initWithArrangedSubviews:@[inject, respring]];
+    buttons.spacing = 12;
+    buttons.distribution = UIStackViewDistributionFillEqually;
+    UIStackView *panel = [[UIStackView alloc] initWithArrangedSubviews:@[label, buttons]];
+    panel.axis = UILayoutConstraintAxisVertical;
+    panel.spacing = 12;
+    panel.translatesAutoresizingMaskIntoConstraints = NO;
+    [controls addSubview:panel];
+    [NSLayoutConstraint activateConstraints:@[
+        [panel.leadingAnchor constraintEqualToAnchor:controls.leadingAnchor constant:18],
+        [panel.trailingAnchor constraintEqualToAnchor:controls.trailingAnchor constant:-18],
+        [panel.topAnchor constraintEqualToAnchor:controls.topAnchor constant:16],
+        [panel.bottomAnchor constraintEqualToAnchor:controls.bottomAnchor constant:-16],
+        [buttons.heightAnchor constraintGreaterThanOrEqualToConstant:44],
+    ]];
+
+    UILabel *logTitle = [UILabel new];
+    logTitle.text = T(@"Activity Log");
+    logTitle.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    logTitle.adjustsFontForContentSizeCategory = YES;
+    logTitle.accessibilityTraits |= UIAccessibilityTraitHeader;
+    _tv = [UITextView new];
+    _tv.editable = NO;
+    _tv.textColor = UIColor.labelColor;
+    _tv.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    _tv.layer.cornerRadius = 18;
+    _tv.layer.cornerCurve = kCACornerCurveContinuous;
+    _tv.textContainerInset = UIEdgeInsetsMake(12, 12, 12, 12);
+    _tv.font = [[UIFontMetrics metricsForTextStyle:UIFontTextStyleCaption1] scaledFontForFont:[UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular]];
+    _tv.adjustsFontForContentSizeCategory = YES;
+
+    UIStackView *content = [[UIStackView alloc] initWithArrangedSubviews:@[controls, logTitle, _tv]];
+    content.axis = UILayoutConstraintAxisVertical;
+    content.spacing = 10;
+    [content setCustomSpacing:18 afterView:controls];
+    content.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:content];
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    UILayoutGuide *margins = self.view.layoutMarginsGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [content.leadingAnchor constraintEqualToAnchor:margins.leadingAnchor],
+        [content.trailingAnchor constraintEqualToAnchor:margins.trailingAnchor],
+        [content.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
+        [content.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-10],
+    ]];
+
+    UIBarButtonItem *share = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"square.and.arrow.up"] style:UIBarButtonItemStylePlain target:self action:@selector(shareLog:)];
+    share.accessibilityLabel = T(@"Share Log");
+    UIBarButtonItem *clean = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"trash"] style:UIBarButtonItemStylePlain target:self action:@selector(clean)];
+    clean.accessibilityLabel = T(@"Clean up");
+    self.navigationItem.rightBarButtonItems = @[ share, clean ];
+}
 - (void)viewDidLoad {
-    [super viewDidLoad]; self.title = @"jinsb"; self.view.backgroundColor = UIColor.systemBackgroundColor;
-    _tv = [[UITextView alloc] initWithFrame:self.view.bounds]; _tv.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    _tv.editable = NO; _tv.font = [UIFont monospacedSystemFontOfSize:10 weight:UIFontWeightRegular]; [self.view addSubview:_tv];
-    self.navigationItem.rightBarButtonItems = @[
-        [[UIBarButtonItem alloc] initWithTitle:T(@"Inject") style:UIBarButtonItemStyleDone target:self action:@selector(inject)],
-        [[UIBarButtonItem alloc] initWithTitle:T(@"Respring") style:UIBarButtonItemStylePlain target:self action:@selector(respring)],
-        [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"square.and.arrow.up"] style:UIBarButtonItemStylePlain target:self action:@selector(shareLog:)],
-        [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"trash"] style:UIBarButtonItemStylePlain target:self action:@selector(clean)] ];
+    [super viewDidLoad];
+    [self buildInterface];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:AppLogDidChange object:nil];
     // A suspended app cannot answer hooks and SpringBoard's main thread would hang in the next hooked call: without a
     // keep-alive assertion the hooks leave when the app goes to the background and come back with it.

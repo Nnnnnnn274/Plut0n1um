@@ -5,6 +5,7 @@
 #import "Sources.h"
 #import "Script.h"
 #import "AppInject.h"
+#import "AppAppearance.h"
 
 // ---------------- one tweak's settings ----------------
 @interface TweakPrefsViewController () <UITextFieldDelegate>
@@ -18,6 +19,8 @@
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
+    plut_style_table(self.tableView);
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
     self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:T(@"Defaults") style:UIBarButtonItemStylePlain target:self action:@selector(defaults)];
 }
@@ -34,7 +37,7 @@ static NSString *number_text(double v, double step) { return step >= 1 ? [NSStri
     cell.selectionStyle = UITableViewCellSelectionStyleNone; cell.textLabel.text = T(r[@"title"]); cell.textLabel.numberOfLines = 0;
     __weak typeof(self) me = self; NSString *tweak = _tweak;
     if (kind == PrefSwitch) {
-        UISwitch *sw = [UISwitch new]; sw.on = [value boolValue];
+        UISwitch *sw = [UISwitch new]; sw.on = [value boolValue]; sw.onTintColor = [UIColor colorNamed:@"AccentColor"];
         [sw addAction:[UIAction actionWithHandler:^(UIAction *a) { prefs_set(tweak, key, @(((UISwitch *)a.sender).on)); }] forControlEvents:UIControlEventValueChanged];
         cell.accessoryView = sw;
     } else if (kind == PrefSlider) {
@@ -83,7 +86,7 @@ static NSString *number_text(double v, double step) { return step >= 1 ? [NSStri
 @implementation TweaksViewController { NSArray<NSString *> *_names; NSArray<NSDictionary *> *_installed; }
 - (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
 - (void)viewDidLoad {
-    [super viewDidLoad]; self.title = T(@"Tweaks");
+    [super viewDidLoad]; self.title = T(@"Tweaks"); plut_style_table(self.tableView);
     NSMutableArray *a = [NSMutableArray array]; for (NSString *n in rl_tweak_names()) if (![n isEqualToString:@"selftest"] && rl_tweak_fits(n)) [a addObject:n]; _names = a;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(reload) name:SourcesChanged object:nil];
 }
@@ -94,9 +97,9 @@ static NSString *number_text(double v, double step) { return step >= 1 ? [NSStri
 - (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self reload]; }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tv { return _installed.count ? 2 : 1; }
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s { return s ? _installed.count : _names.count; }
-- (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s { return _installed.count ? (s ? T(@"From sources") : T(@"Built in")) : nil; }
+- (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s { return _installed.count ? (s ? T(@"Installed Packages") : T(@"Built in")) : nil; }
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s {
-    return s ? T(@"A tweak from a source starts and stops with its switch. Swipe a row to remove it.")
+    return s ? T(@"Use the switch to start or stop a package. Swipe a row to remove it.")
              : T(@"A switch chooses what the next Inject starts; a tweak that is already running stays until this app ends. Settings apply at once.");
 }
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
@@ -110,7 +113,7 @@ static NSString *number_text(double v, double step) { return step >= 1 ? [NSStri
             UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(32, 32)];
             c.imageView.image = [r imageWithActions:^(UIGraphicsImageRendererContext *x) { [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, 32, 32) cornerRadius:7] addClip]; [image drawInRect:CGRectMake(0, 0, 32, 32)]; }];
             [c setNeedsLayout]; }); }
-    UISwitch *sw = [UISwitch new]; sw.on = rl_tweak_on(name);
+    UISwitch *sw = [UISwitch new]; sw.on = rl_tweak_on(name); sw.onTintColor = [UIColor colorNamed:@"AccentColor"];
     [sw addAction:[UIAction actionWithHandler:^(UIAction *a) { BOOL on = ((UISwitch *)a.sender).on; rl_tweak_set(name, on);
         if (package) dispatch_async(rl_tweak_queue(), ^{ tweak_script_set_active(name, on); }); }] forControlEvents:UIControlEventValueChanged];
     if (settings) {          // the switch, and a chevron beside it
