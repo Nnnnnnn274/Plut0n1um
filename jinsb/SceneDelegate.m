@@ -5,6 +5,7 @@
 #import "Prefs.h"
 #import "Sources.h"
 #import "AppInject.h"
+#import "AppAppearance.h"
 
 @interface SceneDelegate ()
 
@@ -19,20 +20,39 @@
     // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
     static dispatch_once_t once; dispatch_once(&once, ^{ prefs_keep_copy(); });
     UINavigationController *log = [[UINavigationController alloc] initWithRootViewController:[MainViewController new]];
-    log.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Log") image:[UIImage systemImageNamed:@"text.alignleft"] tag:0];
+    log.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Log") image:[UIImage systemImageNamed:@"terminal"] selectedImage:[UIImage systemImageNamed:@"terminal.fill"]];
     UINavigationController *tweaks = [[UINavigationController alloc] initWithRootViewController:[TweaksViewController new]];
-    tweaks.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Tweaks") image:[UIImage systemImageNamed:@"slider.horizontal.3"] tag:1];
+    tweaks.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Tweaks") image:[UIImage systemImageNamed:@"slider.horizontal.3"] selectedImage:[UIImage systemImageNamed:@"slider.horizontal.3"]];
     UINavigationController *sources = [[UINavigationController alloc] initWithRootViewController:[SourcesViewController new]];
-    sources.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Sources") image:[UIImage systemImageNamed:@"square.stack.3d.up"] tag:2];
-    sources.tabBarItem.selectedImage = [UIImage systemImageNamed:@"square.stack.3d.up.fill"];
+    sources.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Sources") image:[UIImage systemImageNamed:@"square.stack.3d.up"] selectedImage:[UIImage systemImageNamed:@"square.stack.3d.up.fill"]];
     UINavigationController *apps = [[UINavigationController alloc] initWithRootViewController:[AppsViewController new]];
-    apps.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Apps") image:[UIImage systemImageNamed:@"app.badge.checkmark"] tag:3];
+    apps.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Apps") image:[UIImage systemImageNamed:@"square.grid.2x2"] selectedImage:[UIImage systemImageNamed:@"square.grid.2x2.fill"]];
     UITabBarController *tabs = [UITabBarController new]; tabs.viewControllers = @[log, tweaks, apps, sources];
+    tabs.view.backgroundColor = [UIColor plut_background];
     UIColor *accent = [UIColor colorNamed:@"AccentColor"];
     self.window.tintColor = accent;
     tabs.tabBar.tintColor = accent;
+    tabs.tabBar.unselectedItemTintColor = [UIColor plut_textTertiary];
+
+    NSDictionary *titleAttributes = @{ NSForegroundColorAttributeName: UIColor.labelColor,
+                                       NSFontAttributeName: plut_font(17, UIFontWeightBold, YES) };
+    NSDictionary *largeTitleAttributes = @{ NSForegroundColorAttributeName: UIColor.labelColor,
+                                            NSFontAttributeName: plut_font(34, UIFontWeightHeavy, YES) };
+    UINavigationBarAppearance *standard = [UINavigationBarAppearance new];
+    [standard configureWithDefaultBackground];
+    standard.titleTextAttributes = titleAttributes;
+    standard.largeTitleTextAttributes = largeTitleAttributes;
+    standard.shadowColor = UIColor.clearColor;
+    UINavigationBarAppearance *scrollEdge = [UINavigationBarAppearance new];
+    [scrollEdge configureWithTransparentBackground];
+    scrollEdge.titleTextAttributes = titleAttributes;
+    scrollEdge.largeTitleTextAttributes = largeTitleAttributes;
     for (UINavigationController *nav in @[log, tweaks, apps, sources]) {
         nav.navigationBar.prefersLargeTitles = YES;
+        nav.navigationBar.tintColor = accent;
+        nav.navigationBar.standardAppearance = standard;
+        nav.navigationBar.compactAppearance = standard;
+        nav.navigationBar.scrollEdgeAppearance = scrollEdge;
         nav.topViewController.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeAlways;
     }
     if ([NSProcessInfo.processInfo.arguments containsObject:@"tab=apps"]) tabs.selectedIndex = 2;

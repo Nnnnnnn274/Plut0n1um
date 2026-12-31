@@ -156,3 +156,22 @@
 "Holding the button does what is set in iOS. For \"App\" enter the bundle identifier (com.google.ios.youtube), for \"Shortcut\" its name." = "长按仍执行 iOS 中的设置。选择“App”时填写 Bundle ID（com.google.ios.youtube），选择“快捷指令”时填写其名称。";
 "A long swipe up that starts on the keyboard opens the list over any app, or give the Action button \"ClipLog\". Tap an entry to copy it again; swipe it for favourites and delete. Everything copied is kept, passwords too, unless the app marks them. The list stays on this device, in Plut0n1um's folder." = "在任意 App 中从键盘上开始长距离上滑即可打开列表，也可将操作按钮设为“ClipLog”。点按条目可重新拷贝，左滑可收藏或删除。所有拷贝的内容都会保留，包括密码（除非 App 已标记）。列表仅保存在本设备的 Plut0n1um 文件夹中。";
 "Icon themes made for SnowBoard or Anemone. In the Files app put the theme's folder (the one with \"IconBundles\" in it) into On My iPhone > Plut0n1um > Themes, then open this app again. Icons on the home screen, in the dock and in the App Library change; folder previews do not." = "为 SnowBoard 或 Anemone 制作的图标主题。在“文件”App 中将主题文件夹（包含“IconBundles”的文件夹）放入 我的 iPhone > Plut0n1um > Themes，然后重新打开本 App。主屏幕、程序坞和 App 资源库中的图标会改变，文件夹预览不会。";
+
+/* New look: status, banners and package pages */
+"Ready" = "就绪";
+"Live" = "运行中";
+"Working…" = "正在处理…";
+"Tap Inject to bring your tweaks to life." = "点按“注入”，让插件开始工作。";
+"Hold tight — this only takes a moment." = "请稍候——马上就好。";
+"Built-in tweak" = "内置插件";
+"App Tweaks" = "应用插件";
+"Pick an app, choose its tweaks and inject. They stay until the app closes." = "选择应用及其插件并注入。插件会一直有效，直到应用关闭。";
+"Details" = "详情";
+"Manage" = "管理";
+"Installing…" = "正在安装…";
+"Discover & install" = "发现并安装";
+"Browse sources, grab packages and import from Files." = "浏览源、获取软件包，或从“文件”导入。";
+"%lu source" = "%lu 个源";
+"%lu sources" = "%lu 个源";
+"%lu package" = "%lu 个软件包";
+"%lu packages" = "%lu 个软件包";

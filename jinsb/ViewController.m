@@ -64,74 +64,165 @@ NSString *clean_old_models(void) {        // nil: started
 @implementation ViewController
 @end
 
-@implementation MainViewController { UITextView *_tv; BOOL _busy; }
+@implementation MainViewController { UITextView *_tv; BOOL _busy; UIView *_statusPill, *_statusDot; UILabel *_statusLabel, *_statusDetail; }
 - (void)buildInterface {
     self.title = @"Plut0n1um";
-    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.view.backgroundColor = [UIColor plut_background];
+    PlutAuroraView *aurora = [[PlutAuroraView alloc] initWithFrame:CGRectZero];
+    aurora.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:aurora];
+    [NSLayoutConstraint activateConstraints:@[
+        [aurora.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [aurora.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [aurora.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [aurora.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+    ]];
 
-    PlutGradientView *controls = [[PlutGradientView alloc] initWithFrame:CGRectZero];
-    controls.layer.cornerRadius = 24;
-    controls.layer.cornerCurve = kCACornerCurveContinuous;
-    controls.clipsToBounds = YES;
+    // The hero card: the app's plasma banner with the state of SpringBoard and the two actions.
+    PlutBannerView *controls = [[PlutBannerView alloc] initWithFrame:CGRectZero];
 
+    UIImageView *heroIcon = [[UIImageView alloc] initWithImage:plut_glass_tile_image(@"atom", 48)];
+    [heroIcon setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [heroIcon.widthAnchor constraintEqualToConstant:48].active = YES;
+    [heroIcon.heightAnchor constraintEqualToConstant:48].active = YES;
+
+    UILabel *eyebrow = [UILabel new];
+    eyebrow.attributedText = [[NSAttributedString alloc] initWithString:@"PLUT0N1UM" attributes:@{
+        NSFontAttributeName: plut_font(11, UIFontWeightBold, YES),
+        NSForegroundColorAttributeName: [UIColor colorWithWhite:1 alpha:0.78],
+        NSKernAttributeName: @1.6,
+    }];
     UILabel *label = [UILabel new];
     label.text = @"SpringBoard";
     label.textColor = UIColor.whiteColor;
-    label.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
-    label.adjustsFontForContentSizeCategory = YES;
+    label.font = plut_font(25, UIFontWeightBold, YES);
+    label.adjustsFontSizeToFitWidth = YES;
+    label.minimumScaleFactor = 0.7;
     label.accessibilityTraits |= UIAccessibilityTraitHeader;
+    UIStackView *titles = [[UIStackView alloc] initWithArrangedSubviews:@[eyebrow, label]];
+    titles.axis = UILayoutConstraintAxisVertical;
+    titles.spacing = 1;
+    titles.alignment = UIStackViewAlignmentLeading;
+    [titles setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+
+    _statusPill = [UIView new];
+    _statusPill.backgroundColor = [UIColor colorWithWhite:1 alpha:0.18];
+    _statusPill.layer.cornerRadius = 14;
+    _statusPill.layer.cornerCurve = kCACornerCurveContinuous;
+    _statusPill.clipsToBounds = YES;
+    [_statusPill setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [_statusPill setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    _statusDot = [UIView new];
+    _statusDot.backgroundColor = UIColor.whiteColor;
+    _statusDot.layer.cornerRadius = 3.5;
+    [_statusDot.widthAnchor constraintEqualToConstant:7].active = YES;
+    [_statusDot.heightAnchor constraintEqualToConstant:7].active = YES;
+    _statusLabel = [UILabel new];
+    _statusLabel.font = plut_font(12, UIFontWeightBold, YES);
+    _statusLabel.textColor = UIColor.whiteColor;
+    UIStackView *pillStack = [[UIStackView alloc] initWithArrangedSubviews:@[_statusDot, _statusLabel]];
+    pillStack.spacing = 6;
+    pillStack.alignment = UIStackViewAlignmentCenter;
+    pillStack.translatesAutoresizingMaskIntoConstraints = NO;
+    [_statusPill addSubview:pillStack];
+    [NSLayoutConstraint activateConstraints:@[
+        [pillStack.leadingAnchor constraintEqualToAnchor:_statusPill.leadingAnchor constant:10],
+        [pillStack.trailingAnchor constraintEqualToAnchor:_statusPill.trailingAnchor constant:-10],
+        [pillStack.topAnchor constraintEqualToAnchor:_statusPill.topAnchor constant:5],
+        [pillStack.bottomAnchor constraintEqualToAnchor:_statusPill.bottomAnchor constant:-5],
+    ]];
+
+    UIView *spacer = [UIView new];
+    [spacer setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [spacer setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [spacer.heightAnchor constraintEqualToConstant:1].active = YES;
+    UIStackView *topRow = [[UIStackView alloc] initWithArrangedSubviews:@[heroIcon, titles, spacer, _statusPill]];
+    topRow.spacing = 10;
+    topRow.alignment = UIStackViewAlignmentCenter;
+
+    _statusDetail = [UILabel new];
+    _statusDetail.font = plut_font(13, UIFontWeightMedium, NO);
+    _statusDetail.textColor = [UIColor colorWithWhite:1 alpha:0.84];
+    _statusDetail.numberOfLines = 0;
 
     UIButtonConfiguration *injectStyle = [UIButtonConfiguration filledButtonConfiguration];
     injectStyle.baseBackgroundColor = UIColor.whiteColor;
-    injectStyle.baseForegroundColor = [UIColor colorWithRed:0.66 green:0.12 blue:0.13 alpha:1];
-    injectStyle.title = T(@"Inject");
+    injectStyle.baseForegroundColor = [UIColor plut_deepAccent];
+    injectStyle.image = [UIImage systemImageNamed:@"bolt.fill"];
+    injectStyle.imagePadding = 8;
     injectStyle.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+    injectStyle.contentInsets = NSDirectionalEdgeInsetsMake(13, 16, 13, 16);
+    injectStyle.attributedTitle = [[NSAttributedString alloc] initWithString:T(@"Inject") attributes:@{
+        NSFontAttributeName: plut_font(16, UIFontWeightBold, YES),
+        NSForegroundColorAttributeName: [UIColor plut_deepAccent],
+    }];
     UIButton *inject = [UIButton buttonWithConfiguration:injectStyle primaryAction:nil];
     [inject addTarget:self action:@selector(inject) forControlEvents:UIControlEventTouchUpInside];
 
-    UIButtonConfiguration *respringStyle = [UIButtonConfiguration tintedButtonConfiguration];
-    respringStyle.baseBackgroundColor = [UIColor colorWithWhite:1 alpha:0.22];
+    UIButtonConfiguration *respringStyle = [UIButtonConfiguration filledButtonConfiguration];
+    respringStyle.baseBackgroundColor = [UIColor colorWithWhite:1 alpha:0.20];
     respringStyle.baseForegroundColor = UIColor.whiteColor;
-    respringStyle.title = T(@"Respring");
+    respringStyle.image = [UIImage systemImageNamed:@"arrow.clockwise"];
+    respringStyle.imagePadding = 8;
     respringStyle.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+    respringStyle.contentInsets = NSDirectionalEdgeInsetsMake(13, 16, 13, 16);
+    respringStyle.attributedTitle = [[NSAttributedString alloc] initWithString:T(@"Respring") attributes:@{
+        NSFontAttributeName: plut_font(16, UIFontWeightBold, YES),
+        NSForegroundColorAttributeName: UIColor.whiteColor,
+    }];
     UIButton *respring = [UIButton buttonWithConfiguration:respringStyle primaryAction:nil];
     [respring addTarget:self action:@selector(respring) forControlEvents:UIControlEventTouchUpInside];
 
     UIStackView *buttons = [[UIStackView alloc] initWithArrangedSubviews:@[inject, respring]];
     buttons.spacing = 12;
     buttons.distribution = UIStackViewDistributionFillEqually;
-    UIStackView *panel = [[UIStackView alloc] initWithArrangedSubviews:@[label, buttons]];
+    [buttons.heightAnchor constraintGreaterThanOrEqualToConstant:50].active = YES;
+
+    UIStackView *panel = [[UIStackView alloc] initWithArrangedSubviews:@[topRow, _statusDetail, buttons]];
     panel.axis = UILayoutConstraintAxisVertical;
     panel.spacing = 12;
+    [panel setCustomSpacing:16 afterView:_statusDetail];
     panel.translatesAutoresizingMaskIntoConstraints = NO;
     [controls addSubview:panel];
     [NSLayoutConstraint activateConstraints:@[
         [panel.leadingAnchor constraintEqualToAnchor:controls.leadingAnchor constant:18],
         [panel.trailingAnchor constraintEqualToAnchor:controls.trailingAnchor constant:-18],
-        [panel.topAnchor constraintEqualToAnchor:controls.topAnchor constant:16],
-        [panel.bottomAnchor constraintEqualToAnchor:controls.bottomAnchor constant:-16],
-        [buttons.heightAnchor constraintGreaterThanOrEqualToConstant:44],
+        [panel.topAnchor constraintEqualToAnchor:controls.topAnchor constant:18],
+        [panel.bottomAnchor constraintEqualToAnchor:controls.bottomAnchor constant:-18],
     ]];
 
+    // The activity log: a small gradient icon, a rounded title, and a card for the text.
+    UIImageView *logIcon = [[UIImageView alloc] initWithImage:plut_tile_image(@"terminal.fill", 32, 1)];
+    [logIcon setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [logIcon.widthAnchor constraintEqualToConstant:32].active = YES;
+    [logIcon.heightAnchor constraintEqualToConstant:32].active = YES;
     UILabel *logTitle = [UILabel new];
     logTitle.text = T(@"Activity Log");
-    logTitle.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
-    logTitle.adjustsFontForContentSizeCategory = YES;
+    logTitle.font = plut_font(20, UIFontWeightBold, YES);
+    logTitle.textColor = UIColor.labelColor;
     logTitle.accessibilityTraits |= UIAccessibilityTraitHeader;
+    UIStackView *logHeader = [[UIStackView alloc] initWithArrangedSubviews:@[logIcon, logTitle]];
+    logHeader.spacing = 10;
+    logHeader.alignment = UIStackViewAlignmentCenter;
+
     _tv = [UITextView new];
     _tv.editable = NO;
     _tv.textColor = UIColor.labelColor;
-    _tv.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-    _tv.layer.cornerRadius = 18;
+    _tv.backgroundColor = [UIColor plut_card];
+    _tv.layer.cornerRadius = 22;
     _tv.layer.cornerCurve = kCACornerCurveContinuous;
-    _tv.textContainerInset = UIEdgeInsetsMake(12, 12, 12, 12);
+    _tv.clipsToBounds = YES;
+    _tv.layer.borderWidth = 0.8;
+    _tv.layer.borderColor = [UIColor colorWithWhite:0.5 alpha:0.14].CGColor;
+    _tv.textContainerInset = UIEdgeInsetsMake(14, 14, 14, 14);
+    _tv.textContainer.lineFragmentPadding = 0;
     _tv.font = [[UIFontMetrics metricsForTextStyle:UIFontTextStyleCaption1] scaledFontForFont:[UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular]];
-    _tv.adjustsFontForContentSizeCategory = YES;
+    _tv.alwaysBounceVertical = YES;
 
-    UIStackView *content = [[UIStackView alloc] initWithArrangedSubviews:@[controls, logTitle, _tv]];
+    UIStackView *content = [[UIStackView alloc] initWithArrangedSubviews:@[controls, logHeader, _tv]];
     content.axis = UILayoutConstraintAxisVertical;
     content.spacing = 10;
-    [content setCustomSpacing:18 afterView:controls];
+    [content setCustomSpacing:22 afterView:controls];
     content.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:content];
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
@@ -148,7 +239,28 @@ NSString *clean_old_models(void) {        // nil: started
     UIBarButtonItem *clean = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"trash"] style:UIBarButtonItemStylePlain target:self action:@selector(clean)];
     clean.accessibilityLabel = T(@"Clean up");
     self.navigationItem.rightBarButtonItems = @[ share, clean ];
+    [self updateHero];
 }
+- (void)updateHero {
+    UIColor *dot = UIColor.whiteColor;
+    NSString *title, *detail;
+    if (_busy) {
+        title = T(@"Working…");
+        detail = T(@"Hold tight — this only takes a moment.");
+        dot = [UIColor colorWithRed:1.0 green:0.82 blue:0.40 alpha:1.0];
+    } else if (g_rl_ready) {
+        title = T(@"Live");
+        detail = T(@"Keep this app open in the background: closing it or a respring removes the tweaks.");
+        dot = [UIColor colorWithRed:0.45 green:1.0 blue:0.66 alpha:1.0];
+    } else {
+        title = T(@"Ready");
+        detail = T(@"Tap Inject to bring your tweaks to life.");
+    }
+    _statusLabel.text = title;
+    _statusDetail.text = detail;
+    _statusDot.backgroundColor = dot;
+}
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self updateHero]; }
 - (void)viewDidLoad {
     [super viewDidLoad];
     [self buildInterface];
@@ -172,7 +284,7 @@ NSString *clean_old_models(void) {        // nil: started
     if ([args containsObject:@"ktest"]) dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ kernel_selftest(); app_log("=== done ==="); });
     if ([args containsObject:@"respring"]) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self respring]; });
 }
-- (void)refresh { NSString *t = app_log_text(); if (t.length > 60000) t = [t substringFromIndex:t.length - 60000]; _tv.text = t; [_tv scrollRangeToVisible:NSMakeRange(_tv.text.length, 0)]; }
+- (void)refresh { NSString *t = app_log_text(); if (t.length > 60000) t = [t substringFromIndex:t.length - 60000]; _tv.text = t; [_tv scrollRangeToVisible:NSMakeRange(_tv.text.length, 0)]; [self updateHero]; }
 // (the respring can take the app down before the system has written a setting changed a moment ago)
 - (void)respring { CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication); respring_present(self); }
 - (void)alert:(NSString *)title text:(NSString *)text action:(UIAlertAction *)action {
@@ -198,6 +310,7 @@ NSString *clean_old_models(void) {        // nil: started
         [a addAction:[UIAlertAction actionWithTitle:T(@"OK") style:UIAlertActionStyleCancel handler:nil]]; [self presentViewController:a animated:YES completion:nil]; return;
     }
     if (_busy) return; _busy = YES; UIApplication.sharedApplication.idleTimerDisabled = YES;      // (the display stays on while it injects)
+    [self updateHero];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         kernel_run(inject_hook);
         { extern int g_inj_armed, inject_target_phase2(void); if (g_inj_armed) inject_target_phase2(); }       // target mode (an ordinary app), see Inject.m
@@ -240,7 +353,7 @@ NSString *clean_old_models(void) {        // nil: started
                 if (i == 2 || i == 8) { rl_dump_views("STUIStatusBarStringView"); rl_screenshot([Docs() stringByAppendingPathComponent:[NSString stringWithFormat:@"shot%d.png", i]]); }
             }
         } else app_log("=== done ===");
-        dispatch_async(dispatch_get_main_queue(), ^{ self->_busy = NO; UIApplication.sharedApplication.idleTimerDisabled = g_rl_ready && !g_rl_keepalive; });
+        dispatch_async(dispatch_get_main_queue(), ^{ self->_busy = NO; UIApplication.sharedApplication.idleTimerDisabled = g_rl_ready && !g_rl_keepalive; [self updateHero]; });
     });
 }
 @end
