@@ -350,6 +350,7 @@ static BOOL KRWDirectLoadClonedModel(
     NSData *_legacyCloneMLIR;
     unsigned int _qos;
     NSUInteger _sequence;
+    NSUInteger _cloneSlotCounter;
     BOOL _useCloneTransport;
     BOOL _cloneDialectResolved;
     BOOL _cloneFallbackTried;  // [ext]
@@ -469,6 +470,14 @@ static NSString *KRWExtDeviceCloneArchitecture(void) {
                                error:&directoryError]) {
             if (error) *error = directoryError;
             return NO;
+        }
+        // Remove package directories left in the app container by a killed
+        // process. aned's clone cache is handled by fixed package slots below.
+        for (NSString *name in [[NSFileManager defaultManager]
+                contentsOfDirectoryAtPath:_modelDirectory.path error:nil] ?: @[]) {
+            [[NSFileManager defaultManager]
+                removeItemAtPath:[_modelDirectory.path
+                    stringByAppendingPathComponent:name] error:nil];
         }
         _heldObjects = [NSMutableArray array];
         [_heldObjects addObject:_client];
@@ -688,15 +697,22 @@ static NSString *KRWExtDeviceCloneArchitecture(void) {
         if (error) *error = KRWTransportError(4, @"invalid model operation");
         return nil;
     }
-    NSString *uuid = NSUUID.UUID.UUIDString;
     NSUInteger sequence = ++_sequence;
+    NSString *architecture = _cloneArchitecture;
+    // Reuse a small fixed set of package names. ANECompilerService names its
+    // clone output directory under aned's DataVault from the source package
+    // name; unique UUID names accumulated multi-MB compiled model directories
+    // during repeated loads (System Data growth). Four slots cover the
+    // pending-unload high-water mark and overwrite the same clone dirs.
+    NSUInteger slot = (_cloneSlotCounter++) & 3u;
     NSString *packageName = [NSString stringWithFormat:
-        @"%04lu-%@-%@.anepackage", (unsigned long)sequence,
-        operationName, uuid];
+        @"krw-term-%@-%@-%lu.anepackage",
+        architecture.lowercaseString, operationName, (unsigned long)slot];
     NSURL *packageURL = [_modelDirectory
         URLByAppendingPathComponent:packageName isDirectory:YES];
     NSFileManager *fileManager = NSFileManager.defaultManager;
     NSError *setupError = nil;
+    [fileManager removeItemAtURL:packageURL error:nil];
     if (![fileManager createDirectoryAtURL:packageURL
                 withIntermediateDirectories:NO attributes:nil
                                      error:&setupError]) {
@@ -704,7 +720,6 @@ static NSString *KRWExtDeviceCloneArchitecture(void) {
         return nil;
     }
 
-    NSString *architecture = _cloneArchitecture;
     NSString *carrierName = [NSString stringWithFormat:
         @"carrier.%@.espresso.hwx", architecture.uppercaseString];
     NSDictionary *architectureOptions = @{
@@ -747,7 +762,10 @@ static NSString *KRWExtDeviceCloneArchitecture(void) {
         @"kANEFCompilerOptionsFilenameKey": @"compiler_options.plist",
         @"kANEFNetPlistFilenameKey": @"main_ANE_region_0_0.bc.mlir",
         @"kANEFTargetArchitectureKey": architecture,
-        @"kANEFRetainModelsWithoutSourceURLKey": @YES,
+        // The app-side package is removed after the load/unload; do not ask
+        // aned to retain the compiled clone without a source URL. Disabling
+        // retention lets danglingModelsGC reclaim the fixed clone entries.
+        @"kANEFRetainModelsWithoutSourceURLKey": @NO,
     };
     SEL compileSelector =
         NSSelectorFromString(@"compileModel:options:qos:error:");
@@ -764,8 +782,8 @@ static NSString *KRWExtDeviceCloneArchitecture(void) {
             break;
         }
         NSString *compileKey = [NSString stringWithFormat:
-            @"krw-%@-clone-compile-%lu-%@", architecture,
-            (unsigned long)dialect, uuid];
+            @"krw-%@-%@-%lu-compile-%lu", architecture.lowercaseString,
+            operationName, (unsigned long)slot, (unsigned long)dialect];
         NSString *constantsKey = [NSString stringWithFormat:
             @"krw-%@-clone-constants", architecture];
         compileModel = ((id (*)(id, SEL, id, id, id))objc_msgSend)(
@@ -810,7 +828,8 @@ static NSString *KRWExtDeviceCloneArchitecture(void) {
     NSURL *clonedCarrierURL =
         [NSURL fileURLWithPath:clonedCarrierPath isDirectory:NO];
     NSString *loadKey = [NSString stringWithFormat:
-        @"krw-%@-clone-load-%@", architecture, uuid];
+        @"krw-%@-%@-%lu-load-%lu", architecture.lowercaseString,
+        operationName, (unsigned long)slot, (unsigned long)sequence];
     NSString *constantsKey = [NSString stringWithFormat:
         @"krw-%@-clone-constants", architecture];
     id model = ((id (*)(id, SEL, id, id, id))objc_msgSend)(
